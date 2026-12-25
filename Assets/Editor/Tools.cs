@@ -21,7 +21,7 @@ public static class Tools
 
     static void Setup()
     {
-        PlayerSettings.companyName = "ErtugrulSari";
+        PlayerSettings.companyName = "Rainbow23ss";
         PlayerSettings.productName = "X-HeroS";
         PlayerSettings.bundleVersion = "1.0.0";
         PlayerSettings.defaultScreenWidth = 1600;

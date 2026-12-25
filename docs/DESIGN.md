@@ -72,6 +72,7 @@ Everything else below is the developer's decision and may be changed.
 | `Assets/Scripts/Battle/` | Puppets, effects, battle stage, battle interface |
 | `tools/ink/` | Python scripts that draw every picture (`pen`, `body` parts, `heroes`/`beasts` figures, `skins`, `scenes`, `ui`, `icons`, `vfx`) |
 | `tools/art/` | Python scripts that make the sounds and the music |
+| `tools/readme/` | Puts the pictures of the README together |
 | `tests/` | Rules tests |
 
 ## Commands
@@ -81,6 +82,8 @@ Everything else below is the developer's decision and may be changed.
 - `bash tools/check.sh`: quick compile check
 - `bash tools/unity.sh Build`: `Build/X-HeroS.exe` (Unity Hub must be open)
 - `bash tools/tour.sh [filter]`: lets the exe walk through itself; pictures land in `Logs/tour/`. `moves` shows every move and effect, `gallery_` the ten regions, `playthrough` plays with the real buttons and tests the save, `auto_toggle` tries the Auto button, `meta_skins` tries on, buys and wears skins, `skins_all` shows all 70 skins on the stage, `meta_help` visits the tooltips, the element window, the pointer, the bulk buttons and the summoning show. Tours are always silent: the log says `XH_MUTED volume=0 playing=0`, and the script refuses to run a build that is not muted.
+- `bash tools/package.sh <version>`: packs the built game into `Dist/` for the release page and removes the project path from it
+- `python tools/readme/pictures.py`: README pictures from tour pictures (`film`, `poster`, `fight_boss`, `fight_group`, `meta_rich`, `skins_all`)
 
 ## Technical rules
 - `Core` is pure C# 9, uses no `UnityEngine`, uses seeded random numbers and reports results as a list of events.

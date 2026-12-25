@@ -24,3 +24,4 @@ Needed: `pip install skia-python pillow numpy` (and `fonttools` for the digits o
 | `python tools/ink/icons.py [name...]` | Icons (`Art/Icons`) |
 | `python tools/ink/vfx.py` | Effect parts (`Art/Vfx`) |
 | `python tools/art/build.py sfx music` | Sounds and music |
+| `python tools/readme/pictures.py` | Pictures of the README (`docs/`), from the game's own art and screens |

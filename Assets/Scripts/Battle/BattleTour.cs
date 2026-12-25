@@ -21,6 +21,8 @@ namespace XHeroS.Battle
             Tour.Add("fight_lair", () => Run("lair", Make(50, 5, "trivorax", "isveth", "zephyrax", "craghide"), StageId.Lair(1, 4), 60));
             Tour.Add("fight_arena", () => Run("arena", Make(34, 4, "harper", "briar", "captain", "maestro"), StageId.Arena(1), 45));
             Tour.Add("fight_choose", Choose);
+            Tour.Add("poster", Poster);
+            Tour.Add("film", Film);
             Tour.Add("moves", Moves);
             for (int i = 0; i < 10; i++) { int d = i; Tour.Add("gallery_" + (d + 1), () => Gallery(d)); }
         }
@@ -56,6 +58,27 @@ namespace XHeroS.Battle
             BattlePage.OnMoment = null; BattlePage.AutoPlay = false;
             while (Router.Busy) yield return null;
             if (Router.CurrentName == "battle") s.AbandonBattle();
+        }
+
+        // The title scene without the menu, for the banner of the README.
+        static IEnumerator Poster()
+        {
+            yield return Tour.Go("menu", null, 1.2f); var canvas = Router.Modals.root.GetComponentInChildren<Canvas>(); canvas.enabled = false;
+            yield return null; yield return Tour.Shot("poster"); canvas.enabled = true;
+        }
+
+        // Eight seconds of a real fight as single frames, 12 a second, for the moving picture in the README. Pictures are written afterwards, so the fight keeps its speed.
+        static IEnumerator Film()
+        {
+            var s = Make(38, 4, "alper", "witch", "archer", "seer"); Game.UseForTour(s); s.StartStage(new StageId(4, 4)); BattlePage.AutoPlay = true;
+            yield return Tour.Go("battle", null, 3); var frames = new List<Texture2D>(); float from = Time.realtimeSinceStartup;
+            while (frames.Count < 96 && Router.CurrentName == "battle" && !Router.Busy)
+            {
+                yield return new WaitForEndOfFrame();
+                if (Time.realtimeSinceStartup - from >= frames.Count / 12f) frames.Add(ScreenCapture.CaptureScreenshotAsTexture());
+            }
+            Debug.Log("XH_FILM " + frames.Count + " pictures in " + (Time.realtimeSinceStartup - from).ToString("0.0") + "s"); BattlePage.AutoPlay = false; s.AbandonBattle();
+            for (int i = 0; i < frames.Count; i++) { System.IO.File.WriteAllBytes(System.IO.Path.Combine(Tour.Folder, "film_" + i.ToString("000") + ".png"), frames[i].EncodeToPNG()); Object.Destroy(frames[i]); }
         }
 
         // The moment the player has to decide.

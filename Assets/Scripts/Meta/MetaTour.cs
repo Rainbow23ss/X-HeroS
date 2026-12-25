@@ -85,6 +85,7 @@ namespace XHeroS.Meta
             Press("Dress|En güç"); yield return new WaitForSecondsRealtime(0.4f); yield return Tour.Shot("help_dressed");
             yield return Tour.Go("quests", null, 0.4f); Press("Claim all|Hepsini"); yield return new WaitForSecondsRealtime(0.5f); yield return Tour.Shot("help_claimed"); UI.CloseModal(); yield return null;
             yield return Tour.Go("team", new StageId(6, 2), 0.4f); yield return Say("Synergy|Sinerji", "help_synergy"); yield return Say("Auto best|Oto en iyi", "help_best");
+            yield return Tour.Go("shop", null, 0.4f); yield return Say("Green Stone|Yeşil Taş", "help_price_stone"); yield return Say("20 Essence|20 Öz", "help_price_essence");
             yield return Tour.Go("index", null, 0.4f); foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>()) if (b.name == "Card" && b.GetComponent<Hint>() == null) { b.onClick.Invoke(); break; } yield return new WaitForSecondsRealtime(0.4f); yield return Tour.Shot("help_index_open"); UI.CloseModal(); yield return null;
             // The stones, and one summoning from start to end
             foreach (var k in new[] { StoneId.Sun, StoneId.Moon, StoneId.Star }) { yield return Tour.Go("portal", k, 0.4f); yield return Tour.Shot("help_stone_" + k); }

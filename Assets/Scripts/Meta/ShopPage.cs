@@ -21,7 +21,7 @@ namespace XHeroS.Meta
             for (int i = 0; i < Shops.Wares; i++)
             {
                 var w = (Ware)i; int medals = Shops.Medals(w), gold = Shops.Gold(G, w); bool pay = medals > 0 ? G.Medals >= medals : G.Gold >= gold;
-                var c = Panel(a, 22 + i * 203, 62, 196, 238, "inset"); Pic(c, Picture(w), 53, 12, 90); c.Hint(Shops.NameOf(w), () => Use(w));
+                var c = Panel(a, 22 + i * 203, 62, 196, 238, "inset"); Pic(c, Picture(w), 53, 12, 90); c.Hint(Shops.NameOf(w), () => Use(w) + (medals > 0 ? "" : T("\nThe price rises with your level.|\nFiyatı seviyenle birlikte artar.")));
                 Text(c, Shops.NameOf(w), 21, 8, 104, 180, 54, Palette.Bone, TextAnchor.MiddleCenter, true).lineSpacing = 0.85f;
                 var buy = Btn(c, null, () => Do(S.BuyWare(w), "ui_buy", Shops.NameOf(w) + T(" bought.| alındı.")), 12, 162, 172, 64, pay ? Palette.Accent : (Color?)null); Pic(buy.transform, medals > 0 ? "medal" : "gold", 18, 10, 40); Text(buy.transform, Short(medals > 0 ? medals : gold), 25, 62, 8, 104, 42, pay ? Palette.Ink : Palette.Bad, TextAnchor.MiddleLeft, true);
             }

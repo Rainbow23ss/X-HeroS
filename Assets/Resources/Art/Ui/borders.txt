@@ -1,0 +1,14 @@
+panel 46 46 46 46
+panel_dark 26 26 26 26
+inset 26 26 26 26
+beam 56 20 56 40
+button 40 38 40 34
+button_small 30 28 30 26
+slot 24 24 24 24
+bar_frame 16 14 16 14
+bar_fill 10 9 10 9
+tab 34 10 34 34
+dialog 94 94 94 94
+seal 17 17 17 18
+ribbon 76 0 76 0
+tile_foot 24 28 24 24

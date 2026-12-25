@@ -1,0 +1,34 @@
+# Made by Unity itself
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/Temp_unity.lock/
+*.csproj
+*.sln
+*.slnx
+*.pidb
+*.booproj
+*.unityproj
+.vs/
+.vscode/
+.idea/
+
+# The built game
+/Build/
+/Builds/
+
+# Rules tests: the project file stays in the repository, its output does not
+!/tests/*.csproj
+/tests/bin/
+/tests/obj/
+
+# Python and system
+__pycache__/
+*.pyc
+Thumbs.db
+desktop.ini
+.DS_Store

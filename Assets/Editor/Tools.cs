@@ -23,7 +23,7 @@ public static class Tools
     {
         PlayerSettings.companyName = "Rainbow23ss";
         PlayerSettings.productName = "X-HeroS";
-        PlayerSettings.bundleVersion = "1.0.0";
+        PlayerSettings.bundleVersion = "1.1.0";
         PlayerSettings.defaultScreenWidth = 1600;
         PlayerSettings.defaultScreenHeight = 900;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;

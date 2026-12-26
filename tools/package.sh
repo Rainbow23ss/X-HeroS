@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/package.sh 1.0    Packs the built game (tools/unity.sh Build) into Dist/X-HeroS-v1.0-Windows.zip for the release page.
+# Usage: tools/package.sh 1.1    Packs the built game (tools/unity.sh Build) into Dist/X-HeroS-v1.1-Windows.zip for the release page.
 cd "$(dirname "$0")/.." && [ -f Build/X-HeroS.exe ] && [ -n "$1" ] || { echo "usage: tools/package.sh <version>, after tools/unity.sh Build"; exit 2; }
 mkdir -p Dist && python - "Dist/X-HeroS-v$1-Windows.zip" <<'PY'
 import os, re, sys, zipfile

@@ -16,7 +16,7 @@
 
 ## Play
 
-1. Go to the [**Releases**](../../releases/latest) page and download **`X-HeroS-v1.0-Windows.zip`**.
+1. Go to the [**Releases**](../../releases/latest) page and download **`X-HeroS-v1.1-Windows.zip`**.
 2. Right-click the file, choose **Extract All** and open the new folder.
 3. Double-click **`X-HeroS.exe`**.
 

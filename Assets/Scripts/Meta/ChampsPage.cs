@@ -178,6 +178,7 @@ namespace XHeroS.Meta
             var body = UI.Modal(c.Def.Name + ": " + Names.Of(slot), 1240, 860); var now = G.InSlot(c, slot); var mine = G.StatsOf(c); int pick = now?.Uid ?? 0;
             var all = G.Items.Where(i => i.Slot == slot).OrderByDescending(i => i == now).ThenByDescending(i => GameSession.Fit(S.Preview(c, i), c.Def.Role)).ToList();
             var left = UI.Node("L", body); left.At(0, 1, 0, 0, 640, 700); var right = UI.Node("R", body); right.At(0, 1, 664, 0, 480, 700);
+            Btn(body, T("Close|Kapat"), UI.CloseModal, 964, 616, 180, 76, null, 26);
             void Paint()
             {
                 left.Clear(); right.Clear();
@@ -188,7 +189,7 @@ namespace XHeroS.Meta
                 if (x == now) Text(right, T("Equipped now|Şu an kuşanılı"), 23, 0, y, 480, 36, Palette.Good, TextAnchor.MiddleLeft, true);
                 else foreach (var (text, better) in Compare(mine, S.Preview(c, x)).Take(8)) { Text(right, text, 22, 0, y, 480, 32, better ? Palette.Good : Palette.Bad); y += 32; }
                 var owner = G.OwnerOf(x); if (owner != null && owner != c) Text(right, owner.Def.Name + T(" is wearing this; it will be taken over.| kuşanıyor; ondan alınır."), 20, 0, 574, 480, 32, Palette.Accent);
-                Btn(right, x == now ? T("Remove|Çıkar") : T("Equip|Kuşan"), () => { UI.CloseModal(); if (x == now) Do(S.Unequip(c.Uid, slot), "ui_back"); else Do(S.Equip(c.Uid, x.Uid)); }, 0, 616, 480, 76, x == now ? (Color?)null : Palette.Good, 28);
+                Btn(right, x == now ? T("Remove|Çıkar") : T("Equip|Kuşan"), () => { UI.CloseModal(); if (x == now) Do(S.Unequip(c.Uid, slot), "ui_back"); else Do(S.Equip(c.Uid, x.Uid)); }, 0, 616, 288, 76, x == now ? (Color?)null : Palette.Good, 28);
             }
             Paint();
         }

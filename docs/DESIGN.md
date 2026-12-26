@@ -44,7 +44,7 @@ Everything else below is the developer's decision and may be changed.
 
 ## Progress
 - 35 champions (`Core/Fighters.cs`), 5 rarities, at least two Legendaries for every element. In training a copy gives double experience (and a skill level), the same element 1.5 times. Levels 1-60; rank goes up to 6 stars, ascension to 6 steps, skills to 4 levels. Training and ranking up spend spare champions.
-- Summoning (`Core/Portal.cs`): seven stones. Green, Ancient, Sacred; Sun (Fire, Lightning, Earth, Light) and Moon (Ice, Wind, Water, Shadow); Twin (only copies of known champions), Star (always somebody new). The champion index shows unmet ones shut and locked. The odds are on screen, and Epic and Legendary have an upper limit of tries. There is no energy and no real money.
+- Summoning (`Core/Portal.cs`): seven stones. Green, Ancient, Sacred; Sun (Fire, Lightning, Earth, Light) and Moon (Ice, Wind, Water, Shadow); Twin (only copies of known champions), Star (always somebody new). The champion index shows unmet ones shut and locked. The odds on screen are the ones the player really has: when nobody of a rarity can answer, Twin asks everybody known and Star the nearest rarity (`Portal.Odds(g, s)`). Epic and Legendary have an upper limit of tries, and the last 8 champions summoned come seldom, the newest least of all (`GameState.Recent`). There is no energy and no real money.
 - Gear: 6 slots, 14 sets (2 or 4 pieces); rarity and stars decide its strength, there are no upgrades. Gold spent on upgrades in old saves is paid back once.
 - Campaign: 10 regions x 5 stages (the last one a boss), 3 difficulties, star chests. Arena page: the arena, 5 lairs (10 levels), the Endless Tower.
 - Quests: a chain of main quests, 3 renewing bounties, achievements. A defeat gives Resolve: the team grows 5% stronger on that stage (up to 8 times).
@@ -73,15 +73,15 @@ Everything else below is the developer's decision and may be changed.
 | `tools/ink/` | Python scripts that draw every picture (`pen`, `body` parts, `heroes`/`beasts` figures, `skins`, `scenes`, `ui`, `icons`, `vfx`) |
 | `tools/art/` | Python scripts that make the sounds and the music |
 | `tools/readme/` | Puts the pictures of the README together |
-| `tests/` | Rules tests |
+| `tests/` | Rules tests; `tests/saves/` holds one save per published version, and the `oldsaves` test checks that they carry over completely. The `windows` test fails when a window has no button that closes it. Company and product name must stay, because they name the save folder |
 
 ## Commands
 
 - `bash tests/run.sh`: rules tests
 - `python tools/ink/<export|scenes|ui|icons|vfx>.py [name...]`: draws the pictures again (details in `docs/ASSETS.md`); build again afterwards
 - `bash tools/check.sh`: quick compile check
-- `bash tools/unity.sh Build`: `Build/X-HeroS.exe` (Unity Hub must be open)
-- `bash tools/tour.sh [filter]`: lets the exe walk through itself; pictures land in `Logs/tour/`. `moves` shows every move and effect, `gallery_` the ten regions, `playthrough` plays with the real buttons and tests the save, `auto_toggle` tries the Auto button, `meta_skins` tries on, buys and wears skins, `skins_all` shows all 70 skins on the stage, `meta_help` visits the tooltips, the element window, the pointer, the bulk buttons and the summoning show. Tours are always silent: the log says `XH_MUTED volume=0 playing=0`, and the script refuses to run a build that is not muted.
+- `bash tools/unity.sh Build`: `Build/X-HeroS.exe` (Unity Hub must be open). With `XH_OUT=Builds/test` the build and the tours use another folder, so an open game is left alone
+- `bash tools/tour.sh [filter]`: lets the exe walk through itself; pictures land in `Logs/tour/`. `moves` shows every move and effect, `gallery_` the ten regions, `playthrough` plays with the real buttons and tests the save, `meta_close` closes the gear window and the camp chest with their button, `auto_toggle` tries the Auto button, `fight_rebirth` plays an arena fight in which an enemy is raised and fails when it freezes, `meta_skins` tries on, buys and wears skins, `skins_all` shows all 70 skins on the stage, `meta_help` visits the tooltips, the element window, the pointer, the bulk buttons and the summoning show. Tours are always silent: the log says `XH_MUTED volume=0 playing=0`, and the script refuses to run a build that is not muted.
 - `bash tools/package.sh <version>`: packs the built game into `Dist/` for the release page and removes the project path from it
 - `python tools/readme/pictures.py`: README pictures from tour pictures (`film`, `poster`, `fight_boss`, `fight_group`, `meta_rich`, `skins_all`)
 

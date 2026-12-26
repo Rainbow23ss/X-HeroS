@@ -53,7 +53,7 @@ namespace XHeroS.Meta
             // Chances, promises and the way in
             var q = Panel(Body, 656, 0, 1208, 634); Text(q, T("Chances|Olasılıklar"), 32, 36, 18, 500, 48, Palette.Bone, TextAnchor.MiddleLeft, true);
             Btn(q, T("Champion index (|Şampiyon dizini (") + IndexPage.Met(G) + " / " + Fighters.Champions.Count + ")", () => Router.Go("index"), 792, 18, 380, 60, null, 22);
-            var odds = XHeroS.Core.Portal.Odds(s); float y = 92, top = (float)odds.Max();
+            var odds = XHeroS.Core.Portal.Odds(G, s); float y = 92, top = (float)odds.Max();
             for (int r = 4; r >= 0; r--)
             {
                 if (odds[r] <= 0) continue; var c = Color.Lerp(Palette.Rarity(r), Color.white, 0.15f); Text(q, Names.Of((Rarity)r), 25, 36, y, 180, 40, c, TextAnchor.MiddleLeft, true);

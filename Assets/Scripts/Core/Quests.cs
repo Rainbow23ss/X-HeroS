@@ -244,7 +244,7 @@ namespace XHeroS.Core
     public static class Shops
     {
         public const int Slots = 6, RestockEvery = 4, Wares = 9;
-        static readonly int[] MedalPrice = { 0, 25, 120, 40, 40, 15, 160, 30, 0 };
+        static readonly int[] MedalPrice = { 0, 19, 90, 30, 30, 11, 120, 30, 0 };
         /// <summary>The stone on the shelf, or null for other goods.</summary>
         public static StoneId? StoneOf(Ware w) { return w <= Ware.Star ? (StoneId?)(int)w : null; }
         public static string NameOf(Ware w) { return w <= Ware.Star ? Names.Of((StoneId)(int)w) : w == Ware.Book ? T("Skill Book|Yetenek Kitabı") : T("20 Essence|20 Öz"); }

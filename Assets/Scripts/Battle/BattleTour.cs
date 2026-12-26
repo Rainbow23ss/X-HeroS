@@ -20,6 +20,7 @@ namespace XHeroS.Battle
             Tour.Add("fight_boss", () => Run("boss", Make(40, 4, "alper", "witch", "archer", "seer"), new StageId(4, 4), 60));
             Tour.Add("fight_lair", () => Run("lair", Make(50, 5, "trivorax", "isveth", "zephyrax", "craghide"), StageId.Lair(1, 4), 60));
             Tour.Add("fight_arena", () => Run("arena", Make(34, 4, "harper", "briar", "captain", "maestro"), StageId.Arena(1), 45));
+            Tour.Add("fight_rebirth", Rebirth);
             Tour.Add("fight_choose", Choose);
             Tour.Add("poster", Poster);
             Tour.Add("film", Film);
@@ -57,7 +58,24 @@ namespace XHeroS.Battle
             Debug.Log("XH_FIGHT " + name + " " + (Time.unscaledTime - began).ToString("0") + "s phase=" + start.Battle.Phase + " turns=" + start.Battle.Stats.AllyTurns + "+" + start.Battle.Stats.EnemyTurns + " fps=" + (c / Mathf.Max(frames.Sum(), 0.001f)).ToString("0") + " slowest1%=" + (frames.Count > 0 ? 1 / frames[frames.Count - 1 - frames.Count / 100] : 0).ToString("0"));
             BattlePage.OnMoment = null; BattlePage.AutoPlay = false;
             while (Router.Busy) yield return null;
-            if (Router.CurrentName == "battle") s.AbandonBattle();
+            if (Router.CurrentName == "battle" && name != "rebirth") s.AbandonBattle();
+        }
+
+        // An arena fight in which the other side raises its dead: it must go on to the end.
+        static IEnumerator Rebirth()
+        {
+            var s = Make(34, 4, "harper", "briar", "captain", "maestro"); int speed = Settings.Speed;
+            for (ulong seed = 1; seed < 4000; seed++) { s.State.ArenaSeeds[1] = seed; if (Arena.Team(seed, s.State.ArenaPoints, 1).Any(c => c.Def.Id == "priest") && RisesAndFalls(GameSession.FromJson(s.ToJson()))) break; if (seed == 3999) Debug.LogError("XH_NO_REBIRTH"); }
+            Settings.Speed = 3; yield return Run("rebirth", s, StageId.Arena(1), 45); Settings.Speed = speed;
+            if (s.Battle != null) Debug.LogError("XH_FIGHT_STUCK");
+        }
+
+        // Plays the fight without pictures: does an enemy die, stand up, take a turn and die again?
+        static bool RisesAndFalls(GameSession s)
+        {
+            var b = s.StartStage(StageId.Arena(1)).Battle; var events = b.Start().ToList(); while (!b.Over) { b.Suggest(out int skill, out int at); events.AddRange(b.Use(skill, at).Events); }
+            int up = events.FindIndex(e => e is UnitRevived r && r.UnitId >= 10); if (up < 0) return false; int id = ((UnitRevived)events[up]).UnitId;
+            return events.Skip(up).Any(e => e is TurnStarted t && t.UnitId == id) && events.Skip(up).Any(e => e is UnitDied d && d.UnitId == id);
         }
 
         // The title scene without the menu, for the banner of the README.

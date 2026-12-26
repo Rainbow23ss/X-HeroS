@@ -14,7 +14,7 @@ public static class Tools
     public static void Build()
     {
         Setup();
-        var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Build/X-HeroS.exe", BuildTarget.StandaloneWindows64, BuildOptions.CompressWithLz4HC);
+        var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, (System.Environment.GetEnvironmentVariable("XH_OUT") ?? "Build") + "/X-HeroS.exe", BuildTarget.StandaloneWindows64, BuildOptions.CompressWithLz4HC);
         Debug.Log("XH_BUILD " + report.summary.result + " errors=" + report.summary.totalErrors + " size=" + report.summary.totalSize);
         EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
     }

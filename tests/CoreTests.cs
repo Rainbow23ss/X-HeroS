@@ -13,7 +13,7 @@ namespace XHeroS.Tests
         public static void Register(Action<string, Action<T>> add)
         {
             add("data", Data); add("element", Chart); add("battle", Rules); add("effects", Effects); add("reactions", React); add("fuzz", Fuzz); add("gear", Gear); add("growth", Growth);
-            add("summon", Summon); add("autoraise", Raise); add("team", Team); add("stages", Stages); add("rewards", Rewards); add("save", Save); add("badsave", Broken); add("quests", QuestSuite); add("shop", Shop); add("auto", Auto); add("squads", Squads); add("modeauto", ModeAuto); add("language", Language); add("camp", CampChest);
+            add("summon", Summon); add("odds", ShownOdds); add("repeat", Repeats); add("autoraise", Raise); add("team", Team); add("stages", Stages); add("rewards", Rewards); add("save", Save); add("oldsaves", OldSaves); add("windows", Windows); add("badsave", Broken); add("quests", QuestSuite); add("shop", Shop); add("auto", Auto); add("squads", Squads); add("modeauto", ModeAuto); add("language", Language); add("camp", CampChest);
         }
 
         // ---------------------------------------------------------------- helpers
@@ -284,6 +284,39 @@ namespace XHeroS.Tests
             var ten = Rich(2).Summon(StoneId.Ancient, 10); t.Ok(ten.Champions.Count == 10 && ten.Champions.Any(c => c.Def.Rarity >= Rarity.Epic), "ten summons give an epic");
         }
 
+        /// <summary>The chances on screen are the ones the player really has, also when a stone knows nobody of a rarity.</summary>
+        static void ShownOdds(T t)
+        {
+            foreach (var state in new[] { "new", "half", "all" }) foreach (StoneId st in Enum.GetValues(typeof(StoneId)))
+            {
+                var g = Rich(6).State; if (state != "new") foreach (var d in Fighters.Champions) if (state == "all" || d.Rarity <= Rarity.Rare) g.Counters["met." + d.Id] = 1;
+                var shown = Portal.Odds(g, st); var got = new int[5]; const int n = 20000; int s = (int)st;
+                for (int i = 0; i < n; i++) { g.DryEpic[s] = g.DryLegend[s] = 0; got[(int)Portal.Roll(g, st).Rarity]++; }
+                t.Ok(Math.Abs(shown.Sum() - 100) < 1e-9, $"{state} {st}: odds add up to 100");
+                for (int r = 0; r < 5; r++) t.Ok(Math.Abs(100.0 * got[r] / n - shown[r]) < 1.5, $"{state} {st} {(Rarity)r}: shown {shown[r]:0.0}%, really {100.0 * got[r] / n:0.0}%");
+            }
+        }
+
+        /// <summary>Ten summons bring many faces: whoever came lately comes seldom, but nobody is shut out.</summary>
+        static void Repeats(T t)
+        {
+            foreach (StoneId st in Enum.GetValues(typeof(StoneId)))
+            {
+                double most = 0, again = 0; const int n = 3000;
+                for (int i = 0; i < n; i++)
+                {
+                    var s = Rich((ulong)i * 7919 + 3); var ten = s.Summon(st, 10).Champions.Select(c => c.Id).ToList();
+                    most += ten.GroupBy(x => x).Max(x => x.Count()); for (int k = 1; k < 10; k++) if (ten[k] == ten[k - 1]) again++;
+                }
+                most /= n; again *= 100.0 / n / 9; t.Note($"{st}: in ten summons the most frequent one comes {most:0.0} times, {again:0.0}% come twice in a row");
+                // Sun has only two Rare champions, and a new player knows only three whom Twin could copy.
+                t.Ok(most < (st == StoneId.Sun ? 4 : st == StoneId.Twin ? 4.6 : 3), $"{st}: one champion comes {most:0.0} times in ten"); t.Ok(again < (st == StoneId.Twin ? 25 : 8), $"{st}: {again:0.0}% twice in a row");
+            }
+            var few = Rich(8).State; foreach (var d in Fighters.Champions) few.Counters["met." + d.Id] = 0; few.Counters["met.knight"] = 1; for (int i = 0; i < 50; i++) t.Eq(Portal.Roll(few, StoneId.Twin).Id, "knight", "the only one who can answer still comes");
+            int copies = 0; for (ulong i = 0; i < 2000; i++) { var s = GameSession.NewGame(i * 7919 + 13); s.Summon(StoneId.Ancient); s.Summon(StoneId.Green); if (s.State.Champions.Select(c => c.Id).Distinct().Count() < 5) copies++; } t.Ok(copies < 100, $"the first summons copy the first team: {copies / 20.0:0.0}%");
+            var g = Rich(8); g.Summon(StoneId.Sun, 10); g.Summon(StoneId.Moon, 10); t.Eq(g.State.Recent.Count, Portal.Memory, "remembers"); t.Eq(g.State.Recent[0], g.State.Champions.Last().Id, "the newest first"); t.Ok(GameSession.FromJson(g.ToJson()).State.Recent.SequenceEqual(g.State.Recent), "saved");
+        }
+
         static void Team(T t)
         {
             var s = Rich(); var g = s.State; var c = g.Champions; t.Eq(g.TeamOf(Mode.Campaign).Count, 3, "first team"); t.Ok(s.SetTeam(Mode.Campaign, 0, c[1].Uid).Ok, "swap places"); t.Eq(g.Teams[0][0], c[1].Uid, "leader"); t.Eq(g.Teams[0][1], c[0].Uid, "the old leader moved aside");
@@ -328,6 +361,33 @@ namespace XHeroS.Tests
                 Fight(s, new StageId(0, 0), true); Fight(b, new StageId(0, 0), true); t.Eq(b.ToJson(), s.ToJson(), "continues the same");
             }
             t.Ok(GameSession.FromJson("{\"v\":1,\"level\":8}") == null, "a save of the old game is refused"); t.Ok(GameSession.FromJson("{\"v\":2}").State.Champions.Count == 1, "an empty save is playable");
+        }
+
+        /// <summary>Whoever installs a new version plays on: saves of every published version (tests/saves) lose nothing, and the game still looks in the same folder.</summary>
+        static void OldSaves(T t)
+        {
+            string tests = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../..")); var files = System.IO.Directory.GetFiles(System.IO.Path.Combine(tests, "saves"), "*.json"); t.Ok(files.Length > 0, "no old saves to test");
+            foreach (var f in files)
+            {
+                string name = System.IO.Path.GetFileName(f), text = System.IO.File.ReadAllText(f); var s = GameSession.FromJson(text); t.Ok(s != null, name + " is refused"); if (s == null) continue;
+                using (var was = System.Text.Json.JsonDocument.Parse(text)) using (var now = System.Text.Json.JsonDocument.Parse(s.ToJson()))
+                    foreach (var x in was.RootElement.EnumerateObject()) t.Ok(now.RootElement.TryGetProperty(x.Name, out var y) && y.GetRawText() == x.Value.GetRawText(), name + " loses " + x.Name);
+                Fight(s, new StageId(0, 0), true); s.State.Stones[0]++; t.Ok(s.Summon(StoneId.Green).Ok, name + " plays on"); t.Ok(GameSession.FromJson(s.ToJson()) != null, name + " saves again");
+            }
+            // Unity builds the folder of the save from these two names; a new name would hide every save.
+            string settings = System.IO.File.ReadAllText(System.IO.Path.Combine(tests, "../ProjectSettings/ProjectSettings.asset")); t.Ok(settings.Contains("companyName: Rainbow23ss") && settings.Contains("productName: X-HeroS"), "the save folder moved");
+        }
+
+        /// <summary>Nobody should have to know the Escape key: every window that opens has a button that closes it.</summary>
+        static void Windows(T t)
+        {
+            string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../Assets/Scripts")); int seen = 0;
+            foreach (var f in System.IO.Directory.GetFiles(scripts, "*.cs", System.IO.SearchOption.AllDirectories))
+            {
+                var parts = System.IO.File.ReadAllText(f).Split(new[] { "= UI.Modal(" }, StringSplitOptions.None);
+                foreach (var p in parts.Skip(1)) { string title = p.Substring(0, p.IndexOf('\n')).Trim(); if (title.Contains("Finding the best teams")) continue; seen++; t.Ok(p.Contains(", UI.CloseModal,"), System.IO.Path.GetFileName(f) + ": no close button in " + title.Substring(0, Math.Min(60, title.Length))); } // that one closes itself
+            }
+            t.Ok(seen > 10, "windows found: " + seen);
         }
 
         static void Broken(T t)

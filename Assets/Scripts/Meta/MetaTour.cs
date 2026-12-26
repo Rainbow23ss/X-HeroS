@@ -18,6 +18,8 @@ namespace XHeroS.Meta
             Tour.Add("meta_result", Results);
             Tour.Add("meta_help", Help);
             Tour.Add("meta_teams", Teams);
+            Tour.Add("meta_odds", Odds);
+            Tour.Add("meta_close", Close);
             Tour.Add("meta_skins", SkinTour);
             Tour.Add("skins_all", AllSkins);
         }
@@ -38,6 +40,32 @@ namespace XHeroS.Meta
             g.Gold = 48250; g.Shards = 320; for (int i = 0; i < Balance.StoneKinds; i++) g.Stones[i] = 14 - i * 2;
             Quests.Report(g, "react", 400); Quests.Report(g, "win", 120); Quests.Report(g, "kill", 430);
             return s;
+        }
+
+        // The gear window (a worn piece, a bare slot) and the camp chest close with their button.
+        static IEnumerator Close()
+        {
+            var s = GameSession.NewGame(5); Game.UseForTour(s);
+            foreach (int slot in new[] { 0, 2 })
+            {
+                yield return Tour.Go("champs", "2", 0.4f); var slots = Object.FindObjectsByType<UnityEngine.UI.Button>().Where(b => Mathf.Approximately(((RectTransform)b.transform).sizeDelta.x, 150)).OrderByDescending(b => b.transform.position.y).ThenBy(b => b.transform.position.x).ToList();
+                if (slots.Count != 6) Debug.LogError("XH_SLOTS " + slots.Count); else slots[slot].onClick.Invoke(); yield return Shut("close_gear_" + slot);
+            }
+            var rich = Rich(); Game.UseForTour(rich); MapPage.Reset(); yield return Tour.Go("map", new StageId(6, 2), 0.4f); Press("Camp chest|Kamp sandığı"); yield return Shut("close_camp");
+        }
+        static IEnumerator Shut(string shot)
+        {
+            yield return new WaitForSecondsRealtime(0.5f); if (!Router.ModalOpen) Debug.LogError("XH_NOT_OPEN " + shot); yield return Tour.Shot(shot);
+            Press("Close|Kapat"); yield return null; yield return null; if (Router.ModalOpen) Debug.LogError("XH_NOT_CLOSED " + shot);
+        }
+
+        // The chances a new player and a collector see for the two stones that look at who is known.
+        static IEnumerator Odds()
+        {
+            var s = GameSession.NewGame(5); Game.UseForTour(s); yield return Tour.Go("shop", null, 0.4f); yield return Tour.Shot("odds_shop");
+            foreach (var k in new[] { StoneId.Green, StoneId.Ancient, StoneId.Sun, StoneId.Twin, StoneId.Star }) { yield return Tour.Go("portal", k, 0.4f); yield return Tour.Shot("odds_new_" + k); }
+            foreach (var d in Fighters.Champions) if (d.Rarity <= Rarity.Rare) s.State.Counters["met." + d.Id] = 1;
+            foreach (var k in new[] { StoneId.Twin, StoneId.Star }) { yield return Tour.Go("portal", k, 0.4f); yield return Tour.Shot("odds_half_" + k); }
         }
 
         static IEnumerator Pages(string name, GameSession s)

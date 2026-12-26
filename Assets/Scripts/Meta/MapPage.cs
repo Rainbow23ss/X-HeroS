@@ -161,8 +161,9 @@ namespace XHeroS.Meta
                 Spoils(rows, v.Gold, v.Xp, v.Shards, v.Gear, v.Stones);
             }
             body.gameObject.AddComponent<Tick>().Do = Draw; Draw(); bool quick = S.CampAt(Now).QuickReady;
-            Btn(body, T("Claim|Al"), () => Empty(() => S.ClaimCamp(Now)), 30, 416, 360, 78, Palette.Accent, 28);
-            Btn(body, quick ? T("Quick march: 2 hours|Hızlı yürüyüş: 2 saat") : T("Quick march: tomorrow|Hızlı yürüyüş: yarın"), () => Empty(() => S.QuickMarch(Now)), 414, 416, 360, 78, null, 23, quick);
+            Btn(body, T("Claim|Al"), () => Empty(() => S.ClaimCamp(Now)), 0, 416, 240, 78, Palette.Accent, 28);
+            Btn(body, quick ? T("Quick march: 2 hours|Hızlı yürüyüş: 2 saat") : T("Quick march: tomorrow|Hızlı yürüyüş: yarın"), () => Empty(() => S.QuickMarch(Now)), 252, 416, 360, 78, null, 23, quick);
+            Btn(body, T("Close|Kapat"), UI.CloseModal, 624, 416, 180, 78, null, 26);
         }
 
         static void Spoils(Transform p, int gold, int xp, int shards, int gear, int[] stones)

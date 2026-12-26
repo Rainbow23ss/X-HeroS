@@ -31,6 +31,8 @@ namespace XHeroS.Core
         public readonly int[] Stones = new int[Balance.StoneKinds];
         /// <summary>Summons since the last epic or better, and since the last legendary, per stone.</summary>
         public readonly int[] DryEpic = new int[Balance.StoneKinds], DryLegend = new int[Balance.StoneKinds];
+        /// <summary>Ids of the champions summoned lately, the newest first; they seldom come again at once.</summary>
+        public readonly List<string> Recent = new List<string>();
         public readonly List<Champion> Champions = new List<Champion>();
         public readonly List<Item> Items = new List<Item>();
         public int NextUid = 1;
@@ -94,7 +96,7 @@ namespace XHeroS.Core
         {
             var g = new GameState { Rng = new Rng(seed), Gold = 1500, Shards = 10 };
             g.Stones[0] = 3; g.Stones[1] = 1;
-            g.Add("alper", 3); g.Add("knight", 2); g.Add("slime", 1);
+            g.Add("alper", 3); g.Add("knight", 2); g.Add("slime", 1); foreach (var c in g.Champions) g.Recent.Add(c.Id); // the first summons should bring other faces
             for (int i = 0; i < 3; i++) g.Teams[0][i] = g.Champions[i].Uid;
             var alper = g.Champions[0];
             foreach (var slot in new[] { GearSlot.Weapon, GearSlot.Helm }) { var it = Item.Roll(g.Rng, 1, Rarity.Common, SetId.Offense, slot); it.Uid = g.NextUid++; g.Items.Add(it); alper.Gear[(int)slot] = it.Uid; }
@@ -110,7 +112,7 @@ namespace XHeroS.Core
         public string ToJson()
         {
             var o = Json.Obj().Set("v", CurrentVersion).Set("rng", Rng.State.ToString()).Set("level", Level).Set("xp", Xp).Set("gold", Gold).Set("shards", Shards).Set("medals", Medals).Set("books", Books).Set("silk", Silk)
-                .Set("stones", Json.Of(Stones)).Set("dryEpic", Json.Of(DryEpic)).Set("dryLegend", Json.Of(DryLegend)).Set("uid", NextUid).Set("tower", TowerBest).Set("lairs", Json.Of(LairBest))
+                .Set("stones", Json.Of(Stones)).Set("dryEpic", Json.Of(DryEpic)).Set("dryLegend", Json.Of(DryLegend)).Set("recent", Json.Of(Recent)).Set("uid", NextUid).Set("tower", TowerBest).Set("lairs", Json.Of(LairBest))
                 .Set("arena", ArenaPoints).Set("resolve", Resolve).Set("resolveStage", ResolveStage).Set("main", MainQuest).Set("mainStart", MainStart).Set("shopBattles", ShopBattles).Set("camp", CampSince).Set("campDay", CampQuickDay).Set("campSum", CampMarched);
             var champs = Json.Arr(); foreach (var c in Champions) champs.Add(Json.Obj().Set("u", c.Uid).Set("id", c.Id).Set("l", c.Level).Set("x", c.Xp).Set("r", c.Rank).Set("a", c.Ascend).Set("s", c.Ups).Set("k", c.Locked).Set("g", Json.Of(c.Gear))); o.Set("champions", champs);
             var items = Json.Arr(); foreach (var i in Items) items.Add(Write(i)); o.Set("items", items);
@@ -162,7 +164,7 @@ namespace XHeroS.Core
             var g = new GameState { Rng = new Rng(ulong.TryParse(j["rng"].Str("") ?? "", out var r) ? r : seedIfMissing) };
             g.Level = Clamp(j["level"].Int(1), 1, Balance.MaxLevel); g.Xp = Math.Max(0, Math.Min(j["xp"].Long(), Balance.AccountXp(g.Level) - 1));
             g.Gold = Math.Max(0, j["gold"].Int()); g.Shards = Math.Max(0, j["shards"].Int()); g.Medals = Math.Max(0, j["medals"].Int()); g.Books = Math.Max(0, j["books"].Int());
-            ReadInts(j["stones"], g.Stones, 0, 99999); ReadInts(j["dryEpic"], g.DryEpic, 0, 999); ReadInts(j["dryLegend"], g.DryLegend, 0, 999);
+            ReadInts(j["stones"], g.Stones, 0, 99999); ReadInts(j["dryEpic"], g.DryEpic, 0, 999); ReadInts(j["dryLegend"], g.DryLegend, 0, 999); foreach (var x in j["recent"].Items) { var id = x.Str(""); if (g.Recent.Count < Portal.Memory && Fighters.Get(id) != null && !g.Recent.Contains(id)) g.Recent.Add(id); }
             g.NextUid = Math.Max(1, j["uid"].Int(1)); var seen = new HashSet<int>();
             foreach (var x in j["items"].Items)
             {

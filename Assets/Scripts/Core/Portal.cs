@@ -9,12 +9,18 @@ namespace XHeroS.Core
         // Green, Ancient, Sacred, Sun, Moon, Twin, Star
         static readonly double[][] Chances =
         {
-            new[] { 70.0, 26, 4, 0, 0 }, new[] { 0.0, 0, 82, 15.5, 2.5 }, new[] { 0.0, 0, 0, 88, 12 }, new[] { 0.0, 0, 79, 18, 3 }, new[] { 0.0, 0, 79, 18, 3 }, new[] { 20.0, 30, 34, 13, 3 }, new[] { 0.0, 0, 50, 40, 10 }
+            new[] { 55.0, 39, 6, 0, 0 }, new[] { 0.0, 0, 73, 23, 4 }, new[] { 0.0, 0, 0, 82, 18 }, new[] { 0.0, 0, 68.5, 27, 4.5 }, new[] { 0.0, 0, 68.5, 27, 4.5 }, new[] { 10.0, 15, 51, 19.5, 4.5 }, new[] { 0.0, 0, 25, 60, 15 }
         };
         /// <summary>At the latest this many summons bring an epic or better / a legendary; 0 = no promise.</summary>
         static readonly int[] EpicBy = { 0, 10, 1, 10, 10, 0, 0 }, LegendBy = { 0, 60, 10, 50, 50, 0, 15 };
         static readonly Element[] Day = { Element.Fire, Element.Lightning, Element.Earth, Element.Light }, Night = { Element.Ice, Element.Wind, Element.Water, Element.Shadow };
         public static IReadOnlyList<double> Odds(StoneId s) { return Chances[(int)s]; }
+        /// <summary>The chances this player really has: Twin and Star let others answer when nobody of a rarity can.</summary>
+        public static IReadOnlyList<double> Odds(GameState g, StoneId s)
+        {
+            var real = new double[5]; for (int r = 0; r < 5; r++) if (Chances[(int)s][r] > 0) { var pool = Answering(g, s, (Rarity)r); foreach (var d in pool) real[(int)d.Rarity] += Chances[(int)s][r] / pool.Count; }
+            return real;
+        }
         /// <summary>The elements a stone calls, or null for all of them.</summary>
         public static IReadOnlyList<Element> Calls(StoneId s) { return s == StoneId.Sun ? Day : s == StoneId.Moon ? Night : null; }
         /// <summary>The stone of the sky an element belongs to.</summary>
@@ -47,17 +53,29 @@ namespace XHeroS.Core
             var only = Calls(s); if (only != null) foreach (var e in only) if (e == d.Element) return true;
             return only == null && (s == StoneId.Twin ? g.Counter("met." + d.Id) > 0 : s != StoneId.Star || g.Counter("met." + d.Id) == 0);
         }
+        /// <summary>Who may answer a roll of this rarity. When nobody fits, Twin asks everybody known, so that a new player does not
+        /// meet the same face all the time; for Star the nearest rarity below answers, then the nearest above.</summary>
+        static List<FighterDef> Answering(GameState g, StoneId stone, Rarity r)
+        {
+            var pool = new List<FighterDef>(); if (stone == StoneId.Twin) { foreach (var d in Fighters.Champions) if (d.Rarity == r && Hears(g, stone, d)) pool.Add(d); if (pool.Count == 0) foreach (var d in Fighters.Champions) if (Hears(g, stone, d)) pool.Add(d); }
+            for (int k = 0; k < 9 && pool.Count == 0; k++) { int at = k <= (int)r ? (int)r - k : k; if (at < 5) foreach (var d in Fighters.Champions) if ((int)d.Rarity == at && Hears(g, stone, d)) pool.Add(d); }
+            if (pool.Count == 0) foreach (var d in Fighters.Champions) if (d.Rarity == r) pool.Add(d);
+            return pool;
+        }
+        /// <summary>So many champions are remembered. Whoever came lately comes seldom, and more often again with every summon of somebody else.</summary>
+        public const int Memory = 8;
+        static double Weight(GameState g, FighterDef d)
+        {
+            int ago = g.Recent.IndexOf(d.Id); if (ago >= 0) { double back = (ago + 1.0) / (Memory + 1); return back * back; }
+            return g.Counter("met." + d.Id) > 0 ? 1 : 1.6; // someone new comes a little more often than a face already known
+        }
         internal static FighterDef Roll(GameState g, StoneId stone)
         {
             int s = (int)stone; var r = (Rarity)g.Rng.Weighted(Chances[s]);
             if (LegendBy[s] > 0 && g.DryLegend[s] + 1 >= LegendBy[s]) r = Rarity.Legendary;
             else if (EpicBy[s] > 0 && g.DryEpic[s] + 1 >= EpicBy[s] && r < Rarity.Epic) r = Rarity.Epic;
-            // Twin and Star look at who is known: when nobody of this rarity fits, the nearest one below answers, then the nearest above.
-            var pool = new List<FighterDef>(); for (int k = 0; k < 9 && pool.Count == 0; k++) { int at = k <= (int)r ? (int)r - k : k; if (at < 5) foreach (var d in Fighters.Champions) if ((int)d.Rarity == at && Hears(g, stone, d)) pool.Add(d); }
-            if (pool.Count == 0) foreach (var d in Fighters.Champions) if (d.Rarity == r) pool.Add(d);
-            // Someone new comes a little more often than a face already known.
-            var weights = new List<double>(); foreach (var d in pool) weights.Add(g.Counter("met." + d.Id) > 0 ? 1 : 1.6);
-            var got = pool[g.Rng.Weighted(weights)];
+            var pool = Answering(g, stone, r); var weights = new List<double>(); foreach (var d in pool) weights.Add(Weight(g, d)); var got = pool[g.Rng.Weighted(weights)];
+            g.Recent.Remove(got.Id); g.Recent.Insert(0, got.Id); if (g.Recent.Count > Memory) g.Recent.RemoveAt(Memory);
             g.DryLegend[s] = got.Rarity == Rarity.Legendary ? 0 : g.DryLegend[s] + 1; g.DryEpic[s] = got.Rarity >= Rarity.Epic ? 0 : g.DryEpic[s] + 1; return got;
         }
     }

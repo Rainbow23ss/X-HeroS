@@ -209,11 +209,17 @@ namespace XHeroS.Battle
 
         void Add(UnitSnapshot s)
         {
-            var c = Palette.Of(s.Element); bool ownBoss = !s.Boss && s.Def.Figure.StartsWith("Enemies/boss");
+            bool ownBoss = !s.Boss && s.Def.Figure.StartsWith("Enemies/boss");
             var v = new UnitView { Data = s, Hp = s.MaxHp, Element = s.Element, Scale = s.Boss ? 0.74f : (s.Elite ? 0.58f : 0.52f) * (ownBoss ? 0.93f : 1) };
+            Embody(v); units.Add(v);
+        }
+
+        // The figure on the stage and its health bar.
+        void Embody(UnitView v)
+        {
+            var s = v.Data; var c = Palette.Of(s.Element);
             v.Puppet = Puppet.Create(s.Def.Figure, stage.transform, v.Face, c, Color.Lerp(c, Palette.Bone, 0.2f), s.Skin); v.Puppet.transform.localScale = Vector3.one * v.Scale; Fx.Warm(s.Element);
             v.Plate = Plate.Create(s.Boss ? hud.Top : hud.World, s, () => Tap(v), on => Hover(v, on)); v.Plate.transform.SetAsFirstSibling(); v.Plate.Health(v.Hp, 0, true); v.Plate.Gauge(0, true);
-            units.Add(v);
         }
 
         void Place(bool ally)
@@ -406,8 +412,10 @@ namespace XHeroS.Battle
                     Remove(dead); yield return new WaitForSeconds(dead.Data.Boss ? 1.3f : 0.22f); break;
                 case UnitRevived r:
                     var back = Find(r.UnitId); if (back == null) break;
-                    back.Dead = false; back.Hp = r.HpAfter; back.Puppet.Whole(); back.Puppet.Rest(0.4f); if (back.Plate != null) { back.Plate.gameObject.SetActive(true); back.Plate.Health(back.Hp, 0, true); }
-                    Sound.Play("level_up", 0.7f); Fx.Burst(Element.Light, back.Home.x, 4.5f, 0, 990, back.Depth); Fx.Bless(back.Hit, Palette.Of(Element.Light), back.Depth, 14); yield return new WaitForSeconds(0.4f); break;
+                    back.Dead = false; back.Hp = r.HpAfter; back.Shield = 0;
+                    if (back.Data.Ally) { back.Puppet.Whole(); back.Puppet.Rest(0.4f); back.Plate.gameObject.SetActive(true); back.Plate.Health(back.Hp, 0, true); }
+                    else { if (back.Puppet != null) Destroy(back.Puppet.gameObject); Embody(back); back.Puppet.transform.position = back.Home; back.Puppet.Depth = back.Depth; } // an enemy burned away when it fell: it needs a new body
+                    Sound.Play("level_up", 0.7f); Fx.Burst(Element.Light, back.Home.x, 4.5f, 0, 990, back.Depth); Fx.Bless(back.Hit, Palette.Of(Element.Light), back.Depth, 14); yield return new WaitForSeconds(0.4f); OnMoment?.Invoke("risen"); break;
             }
         }
 
@@ -434,7 +442,7 @@ namespace XHeroS.Battle
             if (!v.Dead && !v.Away && v.Puppet != null) v.Puppet.transform.position = v.Home;
         }
 
-        // Enemies burn away; a fallen champion stays on the ground, somebody may raise it again.
+        // Enemies burn away and get a new body when somebody raises them; a fallen champion stays on the ground.
         void Remove(UnitView v)
         {
             v.Dead = true; v.Away = false; v.Statuses.Clear(); v.Puppet.Life = 1; v.Puppet.Hold(Color.clear); v.Puppet.Base = "die"; v.Puppet.Play("die", 0.03f); order.RemoveAll(i => i == v.Id); ShowOrder();
@@ -446,8 +454,8 @@ namespace XHeroS.Battle
 
         IEnumerator Fade(UnitView v)
         {
-            yield return new WaitForSeconds(0.45f); if (v.Puppet == null) yield break;
-            Fx.Dust(Stage.Flat(v.Puppet.Feet), v.Data.Boss ? 6 : 2.4f); v.Puppet.Dissolve(v.Data.Boss ? 1.1f : 0.55f, Palette.Of(v.Element));
+            var body = v.Puppet; yield return new WaitForSeconds(0.45f); if (body == null) yield break;
+            Fx.Dust(Stage.Flat(body.Feet), v.Data.Boss ? 6 : 2.4f); body.Dissolve(v.Data.Boss ? 1.1f : 0.55f, Palette.Of(v.Element));
         }
     }
 }
